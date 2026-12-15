@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EventLedger - Budget & Sponsorship Tracker</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+  <!-- Ambient Background Glow Elements -->
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <!-- LOGIN SCREEN OVERLAY -->
+  <div id="loginView" class="login-container">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="logo">🎯 EVENTLEDGER</div>
+        <p class="login-subtitle">Campus Budget & Sponsorship Portal</p>
+      </div>
+
+      <form id="loginForm" onsubmit="return false;">
+        <div class="form-group">
+          <label for="loginEmail">Email / Student ID</label>
+          <input type="text" id="loginEmail" placeholder="alex.vance@campus.edu" required />
+        </div>
+
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" placeholder="••••••••" required />
+        </div>
+
+        <div class="form-group">
+          <label>Access Role</label>
+          <div class="role-selector">
+            <label class="role-option">
+              <input type="radio" name="userRole" value="TREASURER" checked />
+              <span>Treasurer</span>
+            </label>
+            <label class="role-option">
+              <input type="radio" name="userRole" value="ORGANIZER" />
+              <span>Organizer</span>
+            </label>
+          </div>
+        </div>
+
+        <button type="button" id="loginSubmitBtn" class="btn-submit">🔐 Sign In to Portal</button>
+      </form>
+      <p class="login-subtitle">Demo sign-in only; backend APIs still require Microsoft authentication.</p>
+    </div>
+  </div>
+
+  <!-- MAIN APP CONTAINER (Hidden until login) -->
+  <div id="appContainer" class="app-hidden">
+    <!-- Top Navigation Header -->
+    <header>
+      <div class="brand">
+        <div class="logo">🎯 EVENTLEDGER</div>
+        <div class="sub-logo">EVENT BUDGET & SPONSORSHIP TRACKER</div>
+      </div>
+
+      <div class="nav-tabs">
+        <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
+        <button class="tab-btn" data-tab="ledger">Ledger & Entry</button>
+        <button class="tab-btn" data-tab="rebalance">Rebalance Engine</button>
+      </div>
+
+      <div class="user-actions">
+        <div class="overspend-alert-chip hidden" id="headerAlertChip">
+          <span class="live-beacon"></span> Overspend Alert!
+        </div>
+        <div class="user-pill">
+          <span class="user-name" id="displayUserName">Alex Vance</span>
+          <span class="user-role" id="displayUserRole">TREASURER</span>
+        </div>
+        <button class="btn-switch-role" id="logoutBtn">Logout</button>
+      </div>
+    </header>
+
+    <!-- DASHBOARD VIEW -->
+    <div id="dashboard" class="view-section active">
+      <div class="dashboard-top-bar">
+        <div class="event-title-block">
+          <span class="event-badge" id="eventBadge">STF26</span>
+          <span class="event-sub-label">Active Committee Event</span>
+          <h2 id="currentEventTitle">Spring Tech Fest 2026</h2>
+        </div>
+
+        <div class="event-selector-wrap">
+          <select id="eventSelector" class="custom-select">
+          </select>
+          <button type="button" id="createEventBtn" class="btn-link">+ New Event</button>
+          <button type="button" id="deleteEventBtn" class="btn-link">Delete Event</button>
+        </div>
+      </div>
+
+      <!-- KPI Grid -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-header"><span class="kpi-title">SPONSORSHIP INFLOW</span> 💎</div>
+          <div class="kpi-value" id="kpiSponsorship">₹12,000</div>
+          <div class="kpi-sub">Verified funds</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-header"><span class="kpi-title">ALLOCATED BUDGET</span> 📦</div>
+          <div class="kpi-value" id="kpiAllocated">₹15,000</div>
+          <div class="kpi-sub" id="kpiCategoriesCount">Across 4 categories</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-header"><span class="kpi-title">ACTUAL SPENT</span> 📊</div>
+          <div class="kpi-value" id="kpiSpent">₹10,500</div>
+          <div class="kpi-sub" id="kpiSpentPercent">70% of allocation</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-header"><span class="kpi-title">NET SURPLUS / DEFICIT</span> 💰</div>
+          <div class="kpi-value positive" id="kpiSurplus">+₹1,500</div>
+          <div class="kpi-sub" id="kpiStatusText">Healthy cash flow</div>
+        </div>
+      </div>
+
+      <!-- Chart Card -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">
+            <h3>📊 Live Canvas Budget vs Spend Analysis</h3>
+            <p class="chart-sub">Purple outline = Allocated Budget | Emerald/Red = Actual Spent</p>
+          </div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-box allocated"></span> Allocated</span>
+            <span class="legend-item"><span class="legend-box spent"></span> Spent</span>
+            <span class="legend-item"><span class="legend-box overspent"></span> Overspent</span>
+          </div>
+        </div>
+        <div class="canvas-container">
+          <canvas id="budgetChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Categories & Rebalance Layout Grid -->
+      <div class="dashboard-bottom-grid">
+        <div class="categories-column">
+          <div class="section-header-flex">
+            <h3>Multi-Category Budget & Running Totals</h3>
+            <button class="btn-link" id="navToLedgerBtn">Add Expense / Income ➔</button>
+          </div>
+          <div id="categoryContainer"></div>
+        </div>
+
+        <div class="rebalance-side-widget">
+          <div class="side-widget-card">
+            <h4>⚖️ Rebalance Engine</h4>
+            <span class="widget-subtitle">Anti-Cheat Algorithmic Challenge</span>
+            <p>When any event category committee overspends, our running-balance reallocation engine computes proportional deductions from underspent categories instantly.</p>
+            <div class="widget-status-badge positive" id="widgetStatusBadge">
+              🟢 All event categories within balanced limits.
+            </div>
+            <button class="btn-wizard" id="openWizardBtn">✨ Launch Rebalance Wizard</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEDGER VIEW -->
+    <div id="ledger" class="view-section">
+      <div class="view-header">
+        <h2>💵 Transaction Ledger & Entry Form</h2>
+        <p class="muted-text">Category-based expense/income entry with numeric validation & role-based permissions</p>
+      </div>
+
+      <div class="ledger-layout">
+        <div class="form-card">
+          <h3>➕ New Transaction Entry</h3>
+          <form id="transactionForm" onsubmit="return false;">
+            <div class="form-group">
+              <label>Transaction Type</label>
+              <div class="toggle-group">
+                <button type="button" class="toggle-btn active" id="typeExpenseBtn">Expense Outflow</button>
+                <button type="button" class="toggle-btn" id="typeInflowBtn">Sponsorship Inflow</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="categorySelect">Budget Category</label>
+              <select id="categorySelect" class="custom-select" required></select>
+            </div>
+
+            <div class="form-group">
+              <label for="amountInput">Amount (₹ INR)</label>
+              <div class="input-prefix-wrap">
+                <span class="prefix">₹</span>
+                <input type="number" id="amountInput" min="0.01" step="0.01" placeholder="0.00" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="descriptionInput">Description / Vendor</label>
+              <input type="text" id="descriptionInput" placeholder="e.g., Auditorium Sound System Rental" required />
+            </div>
+
+            <button type="button" id="recordTxBtn" class="btn-submit">💸 Record Expense</button>
+          </form>
+        </div>
+
+        <div class="ledger-card">
+          <div class="ledger-header">
+            <h3>Event Ledger (<span id="ledgerCount">0</span> items)</h3>
+            <div class="filter-wrap">
+              <label for="ledgerFilter">Filter:</label>
+              <select id="ledgerFilter" class="custom-select sm">
+                <option value="ALL">All Categories</option>
+                <option value="INFLOW">Sponsorship Inflows</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="ledgerList" class="ledger-list"></div>
+
+          <div class="ledger-footer">
+            <span>🔒 Role Protection: Active</span>
+            <span>💾 Server database persistence enabled</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REBALANCE VIEW -->
+    <div id="rebalance" class="view-section">
+      <div class="view-header-flex">
+        <div>
+          <h2>Running-Balance Reallocation Engine</h2>
+          <p class="muted-text">Computes proportional deduction reassignments from underspent categories when overspends occur.</p>
+        </div>
+        <button class="btn-wizard inline" id="computeRebalanceBtn">⚡ Compute Automated Rebalance</button>
+      </div>
+
+      <div class="rebalance-layout">
+        <div class="rebalance-card">
+          <h3>Current Category Health Status</h3>
+          <div id="rebalanceHealthList" class="health-list"></div>
+          <div class="alert-banner" id="rebalanceAlertBanner">
+            🚨 Active overspend detected. Reallocation required.
+          </div>
+        </div>
+
+        <div class="rebalance-card">
+          <h3>Reallocation Algorithm Steps</h3>
+          <div class="algo-steps">
+            <div class="step-item">
+              <strong>1. Overage Summation</strong>
+              <p>Total overage = Sum of all category expenses exceeding allocated limit.</p>
+            </div>
+            <div class="step-item">
+              <strong>2. Proportional Ratio Calculation</strong>
+              <p>Weight per underspent category = Remaining budget / Total underspent remaining.</p>
+            </div>
+            <div class="step-item">
+              <strong>3. Automatic Deduction Suggestion</strong>
+              <p>Suggested Deduction = Overage * Weight, applied atomically with treasurer confirmation.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REBALANCE MODAL -->
+  <div class="modal-overlay" id="rebalanceModal">
+    <div class="modal-box">
+      <h3>Running-Balance Rebalance Wizard</h3>
+      <p class="muted-text">Proportional automated reallocation computed across active categories.</p>
+      <div id="wizardDetails" class="wizard-details"></div>
+      <div class="modal-actions">
+        <button class="btn-wizard" id="executeWizardBtn">Auto-Balance & Shift Allocations</button>
+        <button class="btn-action btn-outline" id="closeWizardBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="/database.js"></script>
+  <script src="/script.js"></script>
+</body>
+</html>
