@@ -1,31 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-
-const defaultEvents = {
-  stf2026: {
-    badge: "STF26",
-    title: "Spring Tech Fest 2026",
-    sponsorshipInflow: 12000,
-    categories: [
-      { name: "Venue & Permits", allocated: 5000, spent: 4200 },
-      { name: "Food & Catering", allocated: 4500, spent: 4800 },
-      { name: "Marketing & Swag", allocated: 3500, spent: 1500 },
-      { name: "Sound & A/V", allocated: 2000, spent: 0 }
-    ],
-    transactions: []
-  },
-  amg2026: {
-    badge: "AMG26",
-    title: "Annual Music Gala",
-    sponsorshipInflow: 0,
-    categories: [
-      { name: "Venue & Permits", allocated: 4950, spent: 0 },
-      { name: "Food & Catering", allocated: 4800, spent: 0 },
-      { name: "Marketing & Swag", allocated: 3375, spent: 0 },
-      { name: "Sound & A/V", allocated: 1875, spent: 0 }
-    ],
-    transactions: []
-  }
-};
+import { defaultEvents, useEventLedger } from "./contexts/EventLedgerContext";
 
 async function apiRequest(path, options = {}) {
   const response = await fetch(`/api${path}`, {
@@ -41,12 +15,13 @@ function formatINR(value) {
   return `₹${Math.abs(value).toLocaleString("en-IN")}`;
 }
 
-function BudgetChart({ event }) {
+function BudgetChart() {
+  const { activeEvent } = useEventLedger();
   const canvasRef = useRef(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !activeEvent) return;
     const ctx = canvas.getContext("2d");
     const draw = () => {
       const rect = canvas.getBoundingClientRect();
@@ -58,9 +33,9 @@ function BudgetChart({ event }) {
 
       const padding = 35;
       const chartHeight = rect.height - 45;
-      const groupWidth = (rect.width - padding * 2) / event.categories.length;
+      const groupWidth = (rect.width - padding * 2) / activeEvent.categories.length;
       const barWidth = Math.min(28, groupWidth / 3.2);
-      const maxValue = Math.ceil(Math.max(5000, ...event.categories.flatMap(c => [c.allocated, c.spent])) / 1000) * 1000 + 1000;
+      const maxValue = Math.ceil(Math.max(5000, ...activeEvent.categories.flatMap(c => [c.allocated, c.spent])) / 1000) * 1000 + 1000;
 
       ctx.strokeStyle = "rgba(255,255,255,.05)";
       ctx.fillStyle = "#64748b";
@@ -76,7 +51,7 @@ function BudgetChart({ event }) {
         ctx.fillText(`₹${yVal}`, 5, y + 3);
       }
 
-      event.categories.forEach((category, index) => {
+      activeEvent.categories.forEach((category, index) => {
         const groupX = padding + 20 + index * groupWidth + groupWidth / 6;
         const allocatedHeight = (category.allocated / maxValue) * chartHeight;
         const spentHeight = (category.spent / maxValue) * chartHeight;
@@ -109,7 +84,7 @@ function BudgetChart({ event }) {
     draw();
     window.addEventListener("resize", draw);
     return () => window.removeEventListener("resize", draw);
-  }, [event]);
+  }, [activeEvent]);
 
   return (
     <div className="canvas-container">
@@ -119,12 +94,18 @@ function BudgetChart({ event }) {
 }
 
 export default function App() {
-  const [authenticatedUser, setAuthenticatedUser] = useState(null);
+  const {
+    authenticatedUser,
+    setAuthenticatedUser,
+    events,
+    setEvents,
+    activeEventId,
+    setActiveEventId,
+    activeEvent
+  } = useEventLedger();
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [loginRole, setLoginRole] = useState("TREASURER");
-  const [events, setEvents] = useState(defaultEvents);
-  const [activeEventId, setActiveEventId] = useState("stf2026");
   const [activeTab, setActiveTab] = useState("dashboard");
   const [toasts, setToasts] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -134,8 +115,6 @@ export default function App() {
   const [categoryName, setCategoryName] = useState(defaultEvents.stf2026.categories[0].name);
   const [ledgerFilter, setLedgerFilter] = useState("ALL");
   const [modalOpen, setModalOpen] = useState(false);
-
-  const activeEvent = events[activeEventId] || Object.values(events)[0];
 
   function toast(message, type = "success") {
     const id = Date.now() + Math.random();
@@ -455,7 +434,7 @@ export default function App() {
                   <span className="legend-item"><span className="legend-box overspent" /> Overspent</span>
                 </div>
               </div>
-              <BudgetChart event={activeEvent} />
+              <BudgetChart />
             </div>
 
             <div className="dashboard-bottom-grid">

@@ -30,7 +30,7 @@ Run backend tests from `CE2` with `npm test`.
 
 ## FE - React frontend
 
-FE is the React/Vite frontend. Start CE2 first so the `/api` development proxy can reach the backend on port 3000.
+FE is the React/Vite frontend. React Context shares the signed-in user and active event across the app and its child components. Start CE2 first so the `/api` development proxy can reach the backend on port 3000.
 
 ```powershell
 cd FE
