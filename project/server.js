@@ -35,8 +35,11 @@ app.post("/api/events/bootstrap", eventController.bootstrapEvents);
 app.put("/api/events/:id", eventController.updateEvent);
 app.delete("/api/events/:id", eventController.removeEvent);
 
+const reactDist = path.join(__dirname, "dist");
+app.use(express.static(reactDist));
+
 app.get("/", (_request, response) => {
-  response.sendFile(path.join(__dirname, "views", "index.html"));
+  response.sendFile(path.join(reactDist, "index.html"));
 });
 
 for (const [file, directory] of Object.entries({
